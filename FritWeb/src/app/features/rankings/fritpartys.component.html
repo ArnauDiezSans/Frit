@@ -39,7 +39,8 @@
             {{ player.partidas.length }}/10 jocs puntuats
           </button>
           <strong>{{ player.puntos | number:'1.2-3' }} punts</strong></summary>
-          <div class="table-scroll"><table><thead><tr><th>Data</th><th>Joc</th><th>Posició</th><th>Pes BGG</th><th>Multiplicador</th><th>Punts</th></tr></thead><tbody><tr *ngFor="let game of player.partidas" data-detail-row tabindex="0" role="button" [attr.data-detail-title]="game.juego"><td>{{ game.fecha | date:'dd/MM/yyyy' }}</td><td>{{ game.juego }}</td><td>{{ game.posicion }}</td><td>{{ game.peso | number:'1.2-3' }}</td><td>×{{ game.multiplicador }}</td><td>{{ game.puntos | number:'1.2-3' }}</td></tr></tbody></table></div>
+          <div class="table-scroll"><table><thead><tr><th>Data</th><th>Joc</th><th>Posició</th><th>Pes BGG</th><th>Multiplicador</th><th>Punts</th></tr></thead><tbody><tr *ngFor="let game of player.partidas" data-detail-row tabindex="0" role="button" [attr.data-detail-title]="game.juego"><td>{{ game.fecha | date:'dd/MM/yyyy' }}</td><td>{{ game.juego }} <span *ngIf="game.esRecord" title="Rècord històric">★</span></td><td>{{ game.posicion }}</td><td>{{ game.peso | number:'1.2-3' }}</td><td>×{{ game.multiplicador }}</td><td>{{ game.puntos | number:'1.2-3' }}</td></tr></tbody></table></div>
+          <div *ngIf="player.records?.length" class="record-details"><strong>★ Rècords històrics i bonus</strong><ul><li *ngFor="let record of player.records">{{ record.fecha | date:'dd/MM/yyyy' }} · {{ record.juego }}: +{{ record.bonusRecord | number:'1.2-3' }} punts</li></ul></div>
         </details>
       </li>
     </ol>
@@ -56,6 +57,7 @@
     <p>De cada joc només compta la partida que dona més punts a cada jugador. Se sumen les 10 millors puntuacions de jocs diferents dins de les dates de l’edició, inclosos el dia inicial i el final. Amb menys de 10 jocs, se sumen totes les puntuacions disponibles.</p>
     <p>Pes BGG × (rivals superats, amb un mínim de 0,5, +1 per victòria). El multiplicador màxim és 10. Els rivals empatats no compten com a superats. Per equips es compten els equips superats: amb dos equips, els guanyadors multipliquen per 2 i els perdedors per 0,5.</p>
     <p>En cooperatius: ×1 per victòria i ×0,5 per derrota. En solitaris: ×1,5 per victòria i ×0,5 per derrota.</p>
+    <p>★ Quan la puntuació del joc supera el màxim de totes les partides anteriors d’aquell joc, s’afegeix un 2% dels punts Fritparty d’aquella partida. La primera partida no pot fer rècord i cal una puntuació anterior registrada. Les partides del mateix dia segueixen l’ordre de registre. Se sumen els bonus de tots els rècords de l’edició, encara que la partida no estigui entre els 10 jocs puntuats.</p>
     <p>Els empats comparteixen posició. Els resultats es desen en acabar l’edició i només el gestor principal pot corregir-los.</p>
   </details>
 </section>

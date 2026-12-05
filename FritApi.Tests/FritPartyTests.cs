@@ -13,6 +13,22 @@ namespace FritApi.Tests;
 
 public class FritPartyTests
 {
+    [Fact]
+    public void RecordsUseEarlierHistoryAndBonusIncludesUnselectedGames()
+    {
+        var old = Game(1, 2); old.JuegoId = 1; old.PartidaId = 1; old.Fecha = new(2026, 9, 1);
+        old.Jugadores.First().Puntos = 10;
+        var first = Game(1, 2); first.JuegoId = 1; first.PartidaId = 2; first.Fecha = new(2026, 10, 1); first.CreatedAt = new DateTime(2026, 10, 1, 10, 0, 0, DateTimeKind.Utc); first.Jugadores.First().Puntos = 11;
+        var tied = Game(1, 2); tied.JuegoId = 1; tied.PartidaId = 3; tied.Fecha = first.Fecha; tied.CreatedAt = first.CreatedAt.AddHours(1); tied.Jugadores.First().Puntos = 11;
+        var later = Game(1, 2); later.JuegoId = 1; later.PartidaId = 4; later.Fecha = first.Fecha; later.CreatedAt = first.CreatedAt.AddHours(2); later.Jugadores.First().Puntos = 12;
+        var ranking = FritPartyService.BuildRanking([first, tied, later], [old, first, tied, later]);
+        var player = ranking.Single(p => p.Key == "u:1");
+        Assert.Equal(new[] { 2, 4 }, player.Records!.Select(r => r.PartidaId));
+        Assert.Single(player.Partidas);
+        Assert.Equal(6.9m + 2 * 6.9m * 0.02m, player.Puntos);
+        Assert.Empty(FritPartyService.BuildRanking([old]).Single(p => p.Key == "u:1").Records!);
+    }
+
     private static Partida Game(params int[] positions) => new()
     {
         Juego = new Juego { Nombre = "Test", DificultadBgg = 3.45m }, NumeroJugadores = positions.Length,

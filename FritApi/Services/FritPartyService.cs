@@ -33,10 +33,11 @@ public class FritPartyService(AppDbContext db, TimeProvider clock)
     {
         // Explicit tenant scope also allows the background closer to process every tenant.
         var games = await db.Partidas.IgnoreQueryFilters().AsNoTracking()
-            .Where(p => p.TenantId == party.TenantId && p.Fecha >= party.Inicio && p.Fecha <= party.Fin)
+            .Where(p => p.TenantId == party.TenantId && p.Fecha <= party.Fin)
             .Include(p => p.Juego).Include(p => p.Jugadores).ThenInclude(p => p.Usuario).ToListAsync();
-        var errors = games.Where(p => p.Juego.DificultadBgg is null or <= 0).Select(p => "Falta el pes BGG: " + p.Juego.Nombre).Distinct().ToList();
-        return (BuildRanking(games), errors);
+        var editionGames = games.Where(p => p.Fecha >= party.Inicio).ToList();
+        var errors = editionGames.Where(p => p.Juego.DificultadBgg is null or <= 0).Select(p => "Falta el pes BGG: " + p.Juego.Nombre).Distinct().ToList();
+        return (BuildRanking(editionGames, games), errors);
     }
 
     internal static decimal Multiplier(Partida game, PartidaJugador player)
@@ -51,13 +52,30 @@ public class FritPartyService(AppDbContext db, TimeProvider clock)
         return Math.Min(10m, (beaten == 0 ? 0.5m : beaten) + (player.Posicion == 1 ? 1m : 0m));
     }
 
-    internal static List<FritPartyPlayer> BuildRanking(IEnumerable<Partida> games)
+    internal static List<FritPartyPlayer> BuildRanking(IEnumerable<Partida> games, IEnumerable<Partida>? history = null)
     {
-        var rows = games.SelectMany(game => game.Jugadores.Select(player => new
+        var editionGames = games.ToList();
+        var records = new HashSet<(int GameId, PartidaJugador Player)>();
+        foreach (var group in (history ?? editionGames).GroupBy(g => g.JuegoId))
+        {
+            decimal? highest = null;
+            var previousGames = 0;
+            foreach (var game in group.OrderBy(g => g.Fecha).ThenBy(g => g.CreatedAt).ThenBy(g => g.PartidaId))
+            {
+                var scores = game.Jugadores.Where(p => p.Puntos.HasValue).Select(p => p.Puntos!.Value).ToList();
+                foreach (var player in game.Jugadores)
+                    if (previousGames > 0 && highest.HasValue && player.Puntos.HasValue && player.Puntos > highest && player.Puntos == scores.Max())
+                        records.Add((game.PartidaId, player));
+                if (scores.Count > 0) highest = highest.HasValue ? Math.Max(highest.Value, scores.Max()) : scores.Max();
+                previousGames++;
+            }
+        }
+        var rows = editionGames.SelectMany(game => game.Jugadores.Select(player => new
         {
             Key = player.UsuarioId.HasValue ? "u:" + player.UsuarioId : "g:" + Normalize(player.NombreMostrado),
             Nombre = player.Usuario?.Nombre ?? player.NombreMostrado.Trim(),
             game.JuegoId,
+            EsRecord = records.Contains((game.PartidaId, player)),
             Game = new FritPartyGame(game.PartidaId, game.Juego.Nombre, game.Fecha, player.Posicion,
                 game.Juego.DificultadBgg ?? 0, Multiplier(game, player), (game.Juego.DificultadBgg ?? 0) * Multiplier(game, player))
         }));
@@ -67,7 +85,10 @@ public class FritPartyService(AppDbContext db, TimeProvider clock)
                 .Select(game => game.OrderByDescending(r => r.Game.Puntos).ThenBy(r => r.Game.Fecha).ThenBy(r => r.Game.PartidaId).First())
                 .OrderByDescending(r => r.Game.Puntos).ThenBy(r => r.Game.Fecha).ThenBy(r => r.Game.PartidaId)
                 .Take(10).Select(r => r.Game).ToList();
-            return new FritPartyPlayer(group.Key, group.First().Nombre, 0, best.Sum(r => r.Puntos), group.Count(), best);
+            var recordGames = group.Where(r => r.EsRecord).Select(r => r.Game with { EsRecord = true, BonusRecord = r.Game.Puntos * 0.02m }).ToList();
+            var recordIds = recordGames.Select(r => r.PartidaId).ToHashSet();
+            best = best.Select(g => recordIds.Contains(g.PartidaId) ? g with { EsRecord = true, BonusRecord = g.Puntos * 0.02m } : g).ToList();
+            return new FritPartyPlayer(group.Key, group.First().Nombre, 0, best.Sum(r => r.Puntos) + recordGames.Sum(r => r.BonusRecord), group.Count(), best, recordGames);
         }).OrderByDescending(p => p.Puntos).ThenBy(p => p.Nombre).ToList();
         return ranked.Select(p => p with { Posicion = ranked.FindIndex(r => r.Puntos == p.Puntos) + 1 }).ToList();
     }

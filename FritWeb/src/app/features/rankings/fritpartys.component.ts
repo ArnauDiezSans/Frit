@@ -5,8 +5,8 @@ import { HttpClient } from '@angular/common/http';
 import { API_BASE_URL } from '../../core/api/api.config';
 import { AuthService } from '../../core/auth/auth.service';
 
-interface ScoredGame { partidaId: number; juego: string; fecha: string; posicion: number; peso: number; multiplicador: number; puntos: number; }
-interface Player { key: string; nombre: string; posicion: number; puntos: number; partidasTotales: number; partidas: ScoredGame[]; }
+interface ScoredGame { partidaId: number; juego: string; fecha: string; posicion: number; peso: number; multiplicador: number; puntos: number; esRecord: boolean; bonusRecord: number; }
+interface Player { key: string; nombre: string; posicion: number; puntos: number; partidasTotales: number; partidas: ScoredGame[]; records: ScoredGame[] | null; }
 interface Edition { fritPartyId: number; nombre: string; inicio: string; fin: string; frozenAt: string | null; jugadores: Player[]; errores: string[]; }
 
 @Component({
