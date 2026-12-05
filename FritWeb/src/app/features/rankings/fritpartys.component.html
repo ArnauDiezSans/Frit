@@ -32,7 +32,7 @@
     <ol class="standings" aria-label="Classificació Fritparty">
       <li *ngFor="let player of edition.jugadores">
         <details><summary><span class="place">{{ player.posicion }}</span>
-          <strong class="player">{{ player.nombre }}</strong>
+          <strong class="player">{{ player.nombre }} <span *ngIf="player.records?.length" class="record-count" [attr.aria-label]="player.records?.length + ' rècords històrics'" [title]="player.records?.length + ' rècords històrics'">★ {{ player.records?.length }}</span></strong>
           <span class="count">{{ player.partidasTotales }} jugades</span>
           <button type="button" class="player-games" [attr.aria-label]="'Veure els jocs puntuats de ' + player.nombre"
             (click)="$event.preventDefault(); $event.stopPropagation(); gamesPlayer.set(player)">
