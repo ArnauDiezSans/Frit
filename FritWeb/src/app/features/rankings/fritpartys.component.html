@@ -49,7 +49,8 @@
     <section class="games-modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'Jocs puntuats de ' + player.nombre" (click)="$event.stopPropagation()">
       <div class="games-modal-header"><div><h3>{{ player.nombre }}</h3><p>{{ player.puntos | number:'1.2-3' }} punts</p></div><button type="button" class="secondary" (click)="gamesPlayer.set(null)">Tancar</button></div>
       <p class="player-games-intro">Aquests són els {{ player.partidas.length }} jocs que compten per a la classificació.</p>
-      <ul class="player-games-list"><li *ngFor="let game of player.partidas"><span>{{ game.juego }}</span><strong>{{ game.puntos | number:'1.2-3' }} punts</strong></li></ul>
+      <ul class="player-games-list"><li *ngFor="let game of player.partidas"><span>{{ game.juego }} <span *ngIf="game.esRecord" title="Rècord històric" aria-label="Rècord històric">★</span></span><strong>{{ game.puntos | number:'1.2-3' }} punts</strong></li></ul>
+      <p *ngIf="player.records?.length">★ Rècord històric. El total inclou els bonus del 2%, també els de partides que no apareixen en aquesta llista.</p>
     </section>
   </div>
   <details class="rules">
